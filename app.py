@@ -1,3 +1,10 @@
+import sklearn.compose._column_transformer as _ct
+
+if not hasattr(_ct, "_RemainderColsList"):
+    class _RemainderColsList(list):
+        pass
+    _ct._RemainderColsList = _RemainderColsList
+
 import joblib
 import numpy as np
 import pandas as pd
