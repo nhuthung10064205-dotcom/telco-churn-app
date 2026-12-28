@@ -11,15 +11,30 @@ import pandas as pd
 import shap
 import matplotlib.pyplot as plt
 import streamlit as st
+from sklearn.impute import SimpleImputer
 
 st.set_page_config(page_title="Dự đoán khách hàng rời bỏ", layout="wide")
 st.title("Hệ thống dự đoán khách hàng rời bỏ dịch vụ viễn thông")
 st.caption("Mô hình XGBoost kết hợp giải thích nguyên nhân bằng SHAP")
 
 
+def _patch_simple_imputer(obj):
+    """Tương thích SimpleImputer khi tải mô hình sklearn cũ trên bản mới."""
+    if isinstance(obj, SimpleImputer) and not hasattr(obj, "_fill_dtype"):
+        obj._fill_dtype = obj.statistics_.dtype
+    if hasattr(obj, "steps"):
+        for _, step in obj.steps:
+            _patch_simple_imputer(step)
+    if hasattr(obj, "transformers_"):
+        for _, trans, _ in obj.transformers_:
+            _patch_simple_imputer(trans)
+
+
 @st.cache_resource
 def load_pipeline():
-    return joblib.load("churn_pipeline.joblib")
+    pipe = joblib.load("churn_pipeline.joblib")
+    _patch_simple_imputer(pipe)
+    return pipe
 
 
 pipeline = load_pipeline()
@@ -50,8 +65,10 @@ def vi(val):
 
 st.sidebar.header("Thông tin khách hàng")
 gender = st.sidebar.selectbox("Giới tính", ["Male", "Female"], format_func=vi)
-senior = st.sidebar.selectbox(
-    "Khách hàng cao tuổi", [0, 1], format_func=lambda x: "Có" if x == 1 else "Không"
+age = st.sidebar.slider("Tuổi khách hàng", min_value=18, max_value=100, value=35)
+senior = 1 if age >= 65 else 0
+st.sidebar.caption(
+    f"Phân loại mô hình: **{'Cao tuổi (≥ 65)' if senior == 1 else 'Chưa cao tuổi (< 65)'}**"
 )
 partner = st.sidebar.selectbox("Có vợ/chồng", ["Yes", "No"], format_func=vi)
 dependents = st.sidebar.selectbox("Có người phụ thuộc", ["Yes", "No"], format_func=vi)
