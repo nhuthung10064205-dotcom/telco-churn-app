@@ -39,7 +39,6 @@ def load_pipeline():
 
 pipeline = load_pipeline()
 
-# Từ điển hiển thị tiếng Việt (giá trị gửi vào mô hình vẫn giữ nguyên tiếng Anh gốc)
 LABELS = {
     "Male": "Nam",
     "Female": "Nữ",
@@ -47,20 +46,57 @@ LABELS = {
     "No": "Không",
     "No phone service": "Không dùng điện thoại",
     "No internet service": "Không dùng Internet",
-    "Fiber optic": "Cáp quang (Fiber optic)",
+    "Fiber optic": "Cáp quang",
     "DSL": "DSL",
     "Month-to-month": "Theo từng tháng",
     "One year": "1 năm",
     "Two year": "2 năm",
     "Electronic check": "Séc điện tử",
-    "Mailed check": "Séc gửi bưu điện",
+    "Mailed check": "Séc bưu điện",
     "Bank transfer (automatic)": "Chuyển khoản tự động",
     "Credit card (automatic)": "Thẻ tín dụng tự động",
+}
+
+COL_VI = {
+    "gender": "Giới tính",
+    "SeniorCitizen": "Cao tuổi",
+    "Partner": "Có vợ/chồng",
+    "Dependents": "Người phụ thuộc",
+    "tenure": "Số tháng gắn bó",
+    "PhoneService": "Dịch vụ điện thoại",
+    "MultipleLines": "Nhiều đường dây",
+    "InternetService": "Dịch vụ Internet",
+    "OnlineSecurity": "Bảo mật trực tuyến",
+    "OnlineBackup": "Sao lưu trực tuyến",
+    "DeviceProtection": "Bảo vệ thiết bị",
+    "TechSupport": "Hỗ trợ kỹ thuật",
+    "StreamingTV": "Truyền hình TV",
+    "StreamingMovies": "Xem phim Movies",
+    "Contract": "Hợp đồng",
+    "PaperlessBilling": "Hóa đơn điện tử",
+    "PaymentMethod": "Thanh toán",
+    "MonthlyCharges": "Cước hàng tháng",
+    "TotalCharges": "Tổng cước đã trả",
 }
 
 
 def vi(val):
     return LABELS.get(val, val)
+
+
+def pretty_feature_name(raw_name: str) -> str:
+    """Chuyển tên cột kiểu cat__Contract_Month-to-month thành tiếng Việt dễ đọc."""
+    name = str(raw_name)
+    for prefix in ("cat__", "num__"):
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+    if name in COL_VI:
+        return COL_VI[name]
+    for col, col_vi in COL_VI.items():
+        if name.startswith(col + "_"):
+            val = name[len(col) + 1:]
+            return f"{col_vi}: {LABELS.get(val, val)}"
+    return name
 
 
 st.sidebar.header("Thông tin khách hàng")
@@ -161,13 +197,14 @@ if st.button("Dự đoán nguy cơ rời bỏ", type="primary"):
         st.markdown(f"### Mức độ: :{color}[{level}]")
 
     st.subheader("Giải thích nguyên nhân (SHAP)")
+    st.caption("Thanh màu đỏ (+) làm TĂNG nguy cơ rời bỏ • Thanh màu xanh (−) giúp GIỮ chân khách hàng")
     preprocessor = pipeline.named_steps[list(pipeline.named_steps.keys())[0]]
     model = pipeline.named_steps[list(pipeline.named_steps.keys())[-1]]
 
     X_trans = preprocessor.transform(input_df)
     if hasattr(X_trans, "toarray"):
         X_trans = X_trans.toarray()
-    feature_names = preprocessor.get_feature_names_out()
+    feature_names_vi = [pretty_feature_name(n) for n in preprocessor.get_feature_names_out()]
 
     explainer = shap.TreeExplainer(model)
     shap_values = explainer(X_trans)
@@ -175,7 +212,7 @@ if st.button("Dự đoán nguy cơ rời bỏ", type="primary"):
         values=shap_values.values[0],
         base_values=shap_values.base_values[0],
         data=X_trans[0],
-        feature_names=feature_names,
+        feature_names=feature_names_vi,
     )
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
