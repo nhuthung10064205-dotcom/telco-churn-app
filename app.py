@@ -24,29 +24,86 @@ def load_pipeline():
 
 pipeline = load_pipeline()
 
+# Từ điển hiển thị tiếng Việt (giá trị gửi vào mô hình vẫn giữ nguyên tiếng Anh gốc)
+LABELS = {
+    "Male": "Nam",
+    "Female": "Nữ",
+    "Yes": "Có",
+    "No": "Không",
+    "No phone service": "Không dùng điện thoại",
+    "No internet service": "Không dùng Internet",
+    "Fiber optic": "Cáp quang (Fiber optic)",
+    "DSL": "DSL",
+    "Month-to-month": "Theo từng tháng",
+    "One year": "1 năm",
+    "Two year": "2 năm",
+    "Electronic check": "Séc điện tử",
+    "Mailed check": "Séc gửi bưu điện",
+    "Bank transfer (automatic)": "Chuyển khoản tự động",
+    "Credit card (automatic)": "Thẻ tín dụng tự động",
+}
+
+
+def vi(val):
+    return LABELS.get(val, val)
+
+
 st.sidebar.header("Thông tin khách hàng")
-gender = st.sidebar.selectbox("Giới tính", ["Male", "Female"])
-senior = st.sidebar.selectbox("Khách hàng cao tuổi", [0, 1], format_func=lambda x: "Có" if x == 1 else "Không")
-partner = st.sidebar.selectbox("Có vợ/chồng", ["Yes", "No"])
-dependents = st.sidebar.selectbox("Có người phụ thuộc", ["Yes", "No"])
-tenure = st.sidebar.slider("Số tháng gắn bó (tenure)", 0, 72, 12)
-phone_service = st.sidebar.selectbox("Dịch vụ điện thoại", ["Yes", "No"])
-multiple_lines = st.sidebar.selectbox("Nhiều đường dây", ["No", "Yes", "No phone service"])
-internet_service = st.sidebar.selectbox("Dịch vụ Internet", ["Fiber optic", "DSL", "No"])
-online_security = st.sidebar.selectbox("Bảo mật trực tuyến", ["No", "Yes", "No internet service"])
-online_backup = st.sidebar.selectbox("Sao lưu trực tuyến", ["No", "Yes", "No internet service"])
-device_protection = st.sidebar.selectbox("Bảo vệ thiết bị", ["No", "Yes", "No internet service"])
-tech_support = st.sidebar.selectbox("Hỗ trợ kỹ thuật", ["No", "Yes", "No internet service"])
-streaming_tv = st.sidebar.selectbox("Streaming TV", ["No", "Yes", "No internet service"])
-streaming_movies = st.sidebar.selectbox("Streaming Movies", ["No", "Yes", "No internet service"])
-contract = st.sidebar.selectbox("Loại hợp đồng", ["Month-to-month", "One year", "Two year"])
-paperless_billing = st.sidebar.selectbox("Hóa đơn điện tử", ["Yes", "No"])
+gender = st.sidebar.selectbox("Giới tính", ["Male", "Female"], format_func=vi)
+senior = st.sidebar.selectbox(
+    "Khách hàng cao tuổi", [0, 1], format_func=lambda x: "Có" if x == 1 else "Không"
+)
+partner = st.sidebar.selectbox("Có vợ/chồng", ["Yes", "No"], format_func=vi)
+dependents = st.sidebar.selectbox("Có người phụ thuộc", ["Yes", "No"], format_func=vi)
+tenure = st.sidebar.slider("Số tháng gắn bó", 0, 72, 12)
+phone_service = st.sidebar.selectbox("Dịch vụ điện thoại", ["Yes", "No"], format_func=vi)
+multiple_lines = st.sidebar.selectbox(
+    "Nhiều đường dây", ["No", "Yes", "No phone service"], format_func=vi
+)
+internet_service = st.sidebar.selectbox(
+    "Dịch vụ Internet", ["Fiber optic", "DSL", "No"], format_func=vi
+)
+online_security = st.sidebar.selectbox(
+    "Bảo mật trực tuyến", ["No", "Yes", "No internet service"], format_func=vi
+)
+online_backup = st.sidebar.selectbox(
+    "Sao lưu trực tuyến", ["No", "Yes", "No internet service"], format_func=vi
+)
+device_protection = st.sidebar.selectbox(
+    "Bảo vệ thiết bị", ["No", "Yes", "No internet service"], format_func=vi
+)
+tech_support = st.sidebar.selectbox(
+    "Hỗ trợ kỹ thuật", ["No", "Yes", "No internet service"], format_func=vi
+)
+streaming_tv = st.sidebar.selectbox(
+    "Truyền hình trực tuyến (TV)", ["No", "Yes", "No internet service"], format_func=vi
+)
+streaming_movies = st.sidebar.selectbox(
+    "Xem phim trực tuyến (Movies)", ["No", "Yes", "No internet service"], format_func=vi
+)
+contract = st.sidebar.selectbox(
+    "Loại hợp đồng", ["Month-to-month", "One year", "Two year"], format_func=vi
+)
+paperless_billing = st.sidebar.selectbox("Hóa đơn điện tử", ["Yes", "No"], format_func=vi)
 payment_method = st.sidebar.selectbox(
     "Phương thức thanh toán",
-    ["Electronic check", "Mailed check", "Bank transfer (automatic)", "Credit card (automatic)"],
+    [
+        "Electronic check",
+        "Mailed check",
+        "Bank transfer (automatic)",
+        "Credit card (automatic)",
+    ],
+    format_func=vi,
 )
-monthly_charges = st.sidebar.number_input("Cước hàng tháng (USD)", min_value=0.0, value=70.0, step=1.0)
-total_charges = st.sidebar.number_input("Tổng cước đã trả (USD)", min_value=0.0, value=float(tenure * monthly_charges), step=10.0)
+monthly_charges = st.sidebar.number_input(
+    "Cước hàng tháng (USD)", min_value=0.0, value=70.0, step=1.0
+)
+total_charges = st.sidebar.number_input(
+    "Tổng cước đã trả (USD)",
+    min_value=0.0,
+    value=float(tenure * monthly_charges),
+    step=10.0,
+)
 
 input_df = pd.DataFrame([{
     "gender": gender,
